@@ -21,6 +21,27 @@
 
 ## 왜 깨지는가
 
+```mermaid
+flowchart LR
+  subgraph A["평범한 설치"]
+    direction TB
+    A1["NIC eth0<br/>192.168.50.10 (고객이 준 주소)"]
+    A2["API 서버 · etcd · kubelet<br/>192.168.50.10 에 묶임"]
+    A1 --- A2
+    A3["IP가 192.168.60.10 으로 바뀜"] -. "묶인 주소가 사라짐" .-> A2
+    A2 --> A4["재시작하면 etcd가 뜨지 못함"]
+  end
+  subgraph B["고정 주소 설치"]
+    direction TB
+    B1["NIC eth0<br/>192.168.50.10 → 192.168.60.10"]
+    B2["dummy 인터페이스 k8s0<br/>10.255.255.1 (서버 안에만 있음)"]
+    B3["API 서버 · etcd · kubelet<br/>10.255.255.1 에 묶임"]
+    B2 --- B3
+    B1 -- "밖에서 들어오는 트래픽만<br/>(NodePort)" --> B3
+    B3 --> B4["IP가 바뀌어도 그대로 동작"]
+  end
+```
+
 kubeadm은 `--apiserver-advertise-address`로 받은 주소를 다음 위치에 적습니다.
 
 - `/etc/kubernetes/*.conf`: kubelet, 컨트롤러 매니저, 스케줄러, 관리자 kubeconfig가 모두 `https://<그 주소>:6443`을 가리킵니다.
